@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gis-service-secret
+  namespace: be-geosandbox-service
+  labels:
+    app: gis-service
+data:
+  # Application Config
+  APP_PORT: "3620"
+  NODE_ENV: "production"
+  BASE_URL: "http://localhost:30620"
+
+  # Database Connection (Non-Sensitive)
+  DB_HOST: "10.97.0.187"
+  DB_PORT: "5432"
+  DB_NAME: "db_gis_geosandbox"
+
+  # Encryption Config
+  BCRYPT_SALT_ROUNDS: "12"
+
+  # RabbitMQ Connection (Non-Sensitive)
+  RABBITMQ_HOST: "10.97.0.173"
+  RABBITMQ_PORT: "5672"
+
+  # Storage Connection
+  S3_ENDPOINT: "http://10.211.189.31:8980"
+  S3_REGION: "us-east-1"
+
+  # Nominatim Search Service
+  NOMINATIM_URL: "10.97.0.173:8080"
+  NOMINATIM_URL_API: "https://nominatim.openstreetmap.org"
+
+  # OSRM Routing Machine Service
+  OSRM_URL: "10.97.0.173:5000"
+  OSRM_URL_API: "http://router.project-osrm.org"
+
+  # Elasticsearch Service
+  ELASTICSEARCH_URL: "10.97.0.173:9200"
+  ELASTICSEARCH_TIMEOUT_MS: "3000"

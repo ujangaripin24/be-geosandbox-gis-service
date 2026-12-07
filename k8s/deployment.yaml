@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: gis-service
-  namespace: geosandbox
+  namespace: be-geosandbox-service
   labels:
     app: gis-service
 spec:
@@ -27,8 +27,10 @@ spec:
           ports:
             - containerPort: 3620
           envFrom:
+            - configMapRef:
+                name: gis-service-secret
             - secretRef:
-                name: gis-service-env
+                name: gis-service-secret
           resources:
             requests:
               memory: "96Mi"
