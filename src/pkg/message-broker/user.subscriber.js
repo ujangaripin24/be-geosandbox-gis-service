@@ -6,7 +6,7 @@ const {
   getChannel,
   onChannelReady,
 } = require("../../config/message-broker.config");
-const { DetailUsers, Sequelize } = require("../../models");
+const { DetailUsers, TblCompany, Sequelize } = require("../../models");
 
 let consumerRegistered = false;
 
@@ -19,7 +19,7 @@ const consumeUserActivatedQueue = async () => {
       "[gis-service] Received 'gis_user_activated' payload:",
       payload,
     );
-    const { uuid, username, email } = payload;
+    const { uuid, username, email, role, event_type } = payload;
 
     if (!uuid) {
       console.warn(
@@ -46,6 +46,8 @@ const consumeUserActivatedQueue = async () => {
         uuid,
         username: targetUsername,
         email: email || "",
+        role: role || "GUEST",
+        event_type: event_type || "EVENT_ACTIVATION_USER",
       });
       console.log(
         `[gis-service] Successfully created DetailUsers for uuid: ${uuid}`,
@@ -67,7 +69,7 @@ const consumeUserUpdatedQueue = async () => {
       "[gis-service] Received 'gis_user_update' payload:",
       payload,
     );
-    const { uuid, username, email } = payload;
+    const { uuid, username, email, role, uuid_company, event_type } = payload;
 
     if (!uuid) {
       console.warn(
@@ -76,11 +78,35 @@ const consumeUserUpdatedQueue = async () => {
       return;
     }
 
+    let resolvedCompanyUuid = undefined;
+    if (Object.prototype.hasOwnProperty.call(payload, "uuid_company")) {
+      if (uuid_company === null || uuid_company === "") {
+        resolvedCompanyUuid = null;
+      } else if (TblCompany) {
+        const companyExists = await TblCompany.findOne({
+          where: { uuid: uuid_company },
+          attributes: ["uuid"],
+        });
+        if (companyExists) {
+          resolvedCompanyUuid = uuid_company;
+        } else {
+          console.warn(
+            `[gis-service] Company uuid ${uuid_company} not yet synced in GIS DB, skipping uuid_company update for user ${uuid}.`,
+          );
+        }
+      }
+    }
+
     const user = await DetailUsers.findOne({ where: { uuid } });
     if (user) {
       const updateData = {};
       if (username) updateData.username = username;
       if (email) updateData.email = email;
+      if (role) updateData.role = role;
+      if (event_type) updateData.event_type = event_type;
+      if (resolvedCompanyUuid !== undefined) {
+        updateData.uuid_company = resolvedCompanyUuid;
+      }
       if (Object.keys(updateData).length > 0) {
         await user.update(updateData);
         console.log(
@@ -96,6 +122,9 @@ const consumeUserUpdatedQueue = async () => {
         uuid,
         username: username || (email ? email.split("@")[0] : "unknown"),
         email: email || "",
+        role: role || "GUEST",
+        event_type: event_type || "EVENT_UPDATE_USER_SERVICE",
+        uuid_company: resolvedCompanyUuid ?? null,
       });
       console.log(
         `[gis-service] Auto-created DetailUsers for uuid: ${uuid}`,
