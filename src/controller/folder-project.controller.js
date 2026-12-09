@@ -18,7 +18,7 @@ const CreateFolderProjectController = async (req, res) => {
     const uuid_user = req.user.uuid;
     const { name, detail } = req.body;
 
-    await CreateFolderProjectService({
+    const data = await CreateFolderProjectService({
       name,
       detail,
       uuid_user,
@@ -27,6 +27,7 @@ const CreateFolderProjectController = async (req, res) => {
     return res.status(201).json({
       message: "Folder project berhasil dibuat",
       status: 201,
+      data,
     });
   } catch (error) {
     console.error("Error in CreateFolderProjectController:", error.message);

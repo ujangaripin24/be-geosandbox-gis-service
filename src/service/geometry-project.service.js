@@ -1,4 +1,5 @@
 const { sequelize, TblProjectGeo, TblFolderProject } = require("../models");
+const { hasSameCompanyAccess } = require("../pkg/company-access.pkg");
 
 const validateGeometryInsideKabupaten = async (
   geomObj,
@@ -58,7 +59,8 @@ const CreateGeometryProjectService = async ({
     throw new Error("Project geo tidak ditemukan");
   }
 
-  if (project.uuid_user !== uuid_user) {
+  const allowed = await hasSameCompanyAccess(project.uuid_user, uuid_user);
+  if (!allowed) {
     throw new Error("Anda tidak memiliki akses ke project geo ini");
   }
 
@@ -170,8 +172,11 @@ const GetGeometriesByProjectService = async (uuid_project_geo, uuid_user) => {
     throw new Error("Project geo tidak ditemukan");
   }
 
-  if (uuid_user && project.uuid_user !== uuid_user) {
-    throw new Error("Anda tidak memiliki akses ke project geo ini");
+  if (uuid_user) {
+    const allowed = await hasSameCompanyAccess(project.uuid_user, uuid_user);
+    if (!allowed) {
+      throw new Error("Anda tidak memiliki akses ke project geo ini");
+    }
   }
 
   const [rows] = await sequelize.query(
@@ -277,8 +282,11 @@ const GetDetailGeometryProjectService = async (uuid, uuid_user) => {
 
   const row = rows[0];
 
-  if (uuid_user && row.uuid_user !== uuid_user) {
-    throw new Error("Anda tidak memiliki akses ke geometri project ini");
+  if (uuid_user) {
+    const allowed = await hasSameCompanyAccess(row.uuid_user, uuid_user);
+    if (!allowed) {
+      throw new Error("Anda tidak memiliki akses ke geometri project ini");
+    }
   }
 
   const geometry =
@@ -332,8 +340,11 @@ const UpdateGeometryProjectService = async (
 
   const existing = existingRows[0];
 
-  if (uuid_user && existing.uuid_user !== uuid_user) {
-    throw new Error("Anda tidak memiliki akses untuk mengubah geometri ini");
+  if (uuid_user) {
+    const allowed = await hasSameCompanyAccess(existing.uuid_user, uuid_user);
+    if (!allowed) {
+      throw new Error("Anda tidak memiliki akses untuk mengubah geometri ini");
+    }
   }
 
   let geomSqlClause = "";
@@ -381,8 +392,14 @@ const DeleteGeometryProjectService = async (uuid, uuid_user) => {
     throw new Error("Geometri project tidak ditemukan");
   }
 
-  if (uuid_user && existingRows[0].uuid_user !== uuid_user) {
-    throw new Error("Anda tidak memiliki akses untuk menghapus geometri ini");
+  if (uuid_user) {
+    const allowed = await hasSameCompanyAccess(
+      existingRows[0].uuid_user,
+      uuid_user,
+    );
+    if (!allowed) {
+      throw new Error("Anda tidak memiliki akses untuk menghapus geometri ini");
+    }
   }
 
   await sequelize.query(

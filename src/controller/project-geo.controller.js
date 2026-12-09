@@ -71,6 +71,7 @@ const GetAllProjectGeoController = async (req, res) => {
 const GetDetailProjectGeoController = async (req, res) => {
     try {
         const { uuid } = req.params;
+        const uuid_user = req.user.uuid;
         const data = await GetDetailProjectGeoService(uuid, uuid_user);
 
         return res.status(200).json({

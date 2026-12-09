@@ -1,5 +1,6 @@
 const { TblProjectGeo } = require("../models");
 const { formatError } = require("../pkg/error-formatter.pkg");
+const { hasSameCompanyAccess } = require("../pkg/company-access.pkg");
 
 const checkProjectGeoOwnership = async (req, res, next) => {
   try {
@@ -26,12 +27,13 @@ const checkProjectGeoOwnership = async (req, res, next) => {
         .json(formatError("Project geo tidak ditemukan", "uuid"));
     }
 
-    if (project.uuid_user !== uuid_user) {
+    const allowed = await hasSameCompanyAccess(project.uuid_user, uuid_user);
+    if (!allowed) {
       return res
         .status(403)
         .json(
           formatError(
-            "Anda tidak memiliki akses untuk project geo ini",
+            "Anda tidak memiliki akses untuk project geo ini (berbeda company)",
             "forbidden",
           ),
         );

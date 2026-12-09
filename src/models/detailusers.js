@@ -16,6 +16,13 @@ module.exports = (sequelize, DataTypes) => {
         sourceKey: 'uuid',
         as: 'folders'
       });
+      if (models.TblCompany) {
+        DetailUsers.belongsTo(models.TblCompany, {
+          foreignKey: 'uuid_company',
+          targetKey: 'uuid',
+          as: 'company'
+        });
+      }
     }
   }
   DetailUsers.init({
